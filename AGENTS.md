@@ -2,41 +2,47 @@
 
 ## Cursor Cloud specific instructions
 
-### Current repository state (important)
+### Product
 
-At the time this file was written, this repository contains **no application code**. The
-only tracked files are `.github/workflows/nextjs.yml` (GitHub's stock "Deploy Next.js
-site to Pages" workflow) and this `AGENTS.md`. There is no `package.json`, lockfile, or
-source directory yet.
+`nft-group-corporate-site` — a **Next.js** (App Router, TypeScript, Tailwind CSS v4)
+corporate marketing site. It is configured for **static export** (`output: "export"` in
+`next.config.ts`) and deployed to GitHub Pages via `.github/workflows/nextjs.yml`
+(the workflow uploads the `./out` directory).
 
-Because of this, there is currently **nothing to install, build, run, or test**. Once the
-Next.js application is committed (a `package.json` plus source), the notes below apply.
+Routes live under `app/`: `/` (home), `/hizmetler`, `/iletisim`.
 
-### Intended stack
+### Toolchain
 
-- Framework: **Next.js** (static export to `./out`, deployed to GitHub Pages via
-  `.github/workflows/nextjs.yml`).
-- Runtime: Node.js. The CI workflow targets Node **20**; the Cloud VM ships a compatible
-  Node (v22.x), which Next.js supports. No `.nvmrc`/`engines` pin exists yet, so the
-  system Node is used.
-- Package manager: auto-detected by CI — `yarn` if `yarn.lock` exists, otherwise `npm ci`.
-  Match whichever lockfile the app commits.
+`node`, `npm`, `yarn`, and `pnpm` are preinstalled on the VM. The project uses **npm**
+(`package-lock.json`). CI targets Node 20; the VM's Node 22.x is compatible.
 
-### Toolchain available on the VM
+### Commands (see `package.json` scripts)
 
-`node`, `npm`, `yarn`, and `pnpm` are all preinstalled. Verify with `node -v` / `npm -v`.
+- Install: `npm ci`
+- Dev server: `npm run dev` (Next.js on port 3000)
+- Lint: `npm run lint` (ESLint / `eslint-config-next`)
+- Build: `npm run build` — because `output: "export"` is set, this also writes the static
+  site to `./out` (the artifact the Pages workflow deploys).
 
-### Running once code exists
+### Gotchas (non-obvious)
 
-Standard Next.js commands (see the app's `package.json` scripts once added):
+- **`next dev` rewrites this file.** Next.js 16 regenerates the
+  `<!-- BEGIN:nextjs-agent-rules -->` block below on every `next dev` run
+  (`node_modules/next/dist/server/lib/generate-agent-files.js`). If it shows as an
+  uncommitted change, just commit it — deleting it only makes `next dev` recreate it.
+  It can be disabled with `agentRules: false` in `next.config.ts`.
+- **Static export constraints:** with `output: "export"` there is no Node server at
+  runtime, so server-only features (Server Actions, dynamic route handlers, on-demand SSR)
+  are not available in the deployed output. Keep pages statically renderable.
+- Internal navigation must use `next/link` (`<Link>`), not raw `<a>` — otherwise
+  `npm run lint` fails on `@next/next/no-html-link-for-pages`.
 
-- Install: `npm ci` (or `yarn install` / `pnpm install` per the committed lockfile).
-- Dev server: `npm run dev` (Next.js dev server on port 3000).
-- Build (matches CI): `next build` (produces static `./out` for GitHub Pages).
-- Lint: `next lint` / `npm run lint`.
+<!-- BEGIN:nextjs-agent-rules -->
 
-### Environment readiness note
+# This is NOT the Next.js you know
 
-The Cloud environment was verified capable of running the intended stack: a throwaway
-`create-next-app` project (created outside this repo) installed cleanly and its dev server
-served HTTP 200 on `http://localhost:3000`. That scaffold was not committed.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
